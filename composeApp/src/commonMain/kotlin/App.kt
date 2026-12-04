@@ -1,23 +1,40 @@
 package com.laporkampus
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.laporkampus.data.PenyimpananLaporan
 import com.laporkampus.model.Laporan
 import com.laporkampus.model.StatusLaporan
-import com.laporkampus.ui.DaftarLaporan
+import com.laporkampus.nav.RuteAsisten
+import com.laporkampus.nav.RuteBeranda
+import com.laporkampus.nav.RuteDetail
+import com.laporkampus.nav.RuteForm
+import com.laporkampus.nav.RuteProfil
+import com.laporkampus.nav.TAB
+import com.laporkampus.nav.pindahTab
+import com.laporkampus.ui.DetailViewModel
 import com.laporkampus.ui.FormLaporanScreen
+import com.laporkampus.ui.LayarAsisten
+import com.laporkampus.ui.LayarDaftar
+import com.laporkampus.ui.LayarDetail
+import com.laporkampus.ui.LayarProfil
 
 val contoh = listOf(
     Laporan(1, "Proyektor mati", "GKU 1 R201", null),
@@ -25,17 +42,68 @@ val contoh = listOf(
     Laporan(3, "Keran bocor", "Perpustakaan", null, StatusLaporan.Selesai("Keran diganti")),
 )
 
+/** Titik masuk utama aplikasi dengan NavHost bertipe dan NavigationBar tiga tab. */
+@Composable
+fun LaporKampusApp(
+    nav: NavHostController = rememberNavController(),
+    gunakanPindahTab: Boolean = true,
+    pulihkanStateTab: Boolean = true,
+) {
+    val daftar by PenyimpananLaporan.daftar.collectAsState()
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                val entry by nav.currentBackStackEntryAsState()
+                TAB.forEach { tab ->
+                    NavigationBarItem(
+                        selected = entry?.destination?.hasRoute(tab.rute::class) == true,
+                        onClick = {
+                            if (gunakanPindahTab) pindahTab(nav, tab.rute, pulihkanState = pulihkanStateTab)
+                            else nav.navigate(tab.rute)
+                        },
+                        icon = { Icon(tab.ikon, contentDescription = null) },
+                        label = { Text(tab.label) },
+                    )
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = nav,
+            startDestination = RuteBeranda,
+            modifier = Modifier.padding(padding),
+        ) {
+            composable<RuteBeranda> {
+                LayarDaftar(
+                    semua = daftar,
+                    bukaDetail = { id -> nav.navigate(RuteDetail(id)) },
+                    bukaForm = { nav.navigate(RuteForm) },
+                )
+            }
+            composable<RuteDetail> { entry ->
+                val id = entry.toRoute<RuteDetail>().id
+                val vm = viewModel { DetailViewModel(id) }
+                val state by vm.uiState.collectAsState()
+                LayarDetail(
+                    state = state,
+                    kembali = { nav.popBackStack() },
+                    onUbahStatus = vm::ubahStatus,
+                )
+            }
+            composable<RuteForm> {
+                FormLaporanScreen(selesai = { nav.popBackStack() })
+            }
+            composable<RuteAsisten> {
+                LayarAsisten()
+            }
+            composable<RuteProfil> {
+                LayarProfil()
+            }
+        }
+    }
+}
+
 @Composable
 fun App() = MaterialTheme {
-    var diForm by rememberSaveable { mutableStateOf(false) }
-    val daftar by PenyimpananLaporan.daftar.collectAsState()
-    Column {
-        Button(
-            onClick = { diForm = !diForm },
-            modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp),
-        ) {
-            Text(if (diForm) "Lihat daftar" else "Lapor")
-        }
-        if (diForm) FormLaporanScreen() else DaftarLaporan(daftar, onPilih = {})
-    }
+    LaporKampusApp()
 }

@@ -37,6 +37,7 @@ import com.laporkampus.ui.FormLaporan
 import com.laporkampus.ui.FormLaporanScreen
 import com.laporkampus.ui.FormLaporanViewModel
 import com.laporkampus.ui.KolomTeks
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.EncodedImageFormat
@@ -333,7 +334,7 @@ class Pertemuan4UiTest {
     }
 
     @Test
-    fun verifikasiViewModelAppDanHandson1Counter() = runBlocking {
+    fun verifikasiViewModelAppDanHandson1Counter(): Unit = runBlocking(Dispatchers.Main) {
         PenyimpananLaporan.resetContoh()
         val vm = FormLaporanViewModel()
         val hForm = buatHarness(heightPx = 1000) {
@@ -373,12 +374,12 @@ class Pertemuan4UiTest {
         }
         try {
             hApp.render("app_p4_daftar.png")
-            assertTrue(hApp.semuaTeks().contains("Lapor"))
+            assertTrue(hApp.semuaTeks().contains("+ Lapor"))
             assertTrue(hApp.semuaTeks().contains("AC mati total"))
 
-            hApp.klikTombol("Lapor")
+            hApp.klikTombol("+ Lapor")
             hApp.render("app_p4_form.png")
-            assertTrue(hApp.semuaTeks().contains("Lihat daftar"))
+            assertTrue(hApp.semuaTeks().contains("Kirim"))
             assertTrue(hApp.semuaTeks().contains("Judul"))
         } finally {
             hApp.tutup()

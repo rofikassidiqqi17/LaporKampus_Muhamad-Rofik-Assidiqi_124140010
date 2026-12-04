@@ -27,6 +27,8 @@ Berdasarkan konfigurasi pada [gradle/libs.versions.toml](gradle/libs.versions.to
 | `androidx.activity:activity-compose` | `1.10.1` |
 | `androidx.lifecycle:lifecycle-viewmodel-compose` | `2.11.0` |
 | `kotlinx-coroutines-swing` | `1.10.2` |
+| `org.jetbrains.androidx.navigation:navigation-compose` | `2.10.0` |
+| `org.jetbrains.kotlin.plugin.serialization` | `2.4.21` |
 | Android SDK | `minSdk = 24`, `compileSdk = 37`, `targetSdk = 37` |
 | JVM Target | `11` |
 
@@ -56,7 +58,13 @@ LaporKampus/
 │   ├── form_laporan_screen.png
 │   ├── app_p4_daftar.png
 │   ├── app_p4_form.png
-│   └── handson1_counter.png
+│   ├── handson1_counter.png
+│   ├── app_p5_beranda.png
+│   ├── app_p5_detail.png
+│   ├── app_p5_detail_updated.png
+│   ├── app_p5_detail_not_found.png
+│   ├── app_p5_asisten.png
+│   └── app_p5_profil.png
 ├── gradle/
 │   ├── libs.versions.toml
 │   └── wrapper/
@@ -75,6 +83,10 @@ LaporKampus/
 │       │   │   ├── Sumber.kt
 │       │   │   ├── MuatAman.kt
 │       │   │   └── PenyimpananLaporan.kt
+│       │   ├── nav/
+│       │   │   ├── Rute.kt
+│       │   │   ├── Tab.kt
+│       │   │   └── PindahTab.kt
 │       │   ├── p4/latihan/
 │       │   │   └── Handson1Counter.kt
 │       │   └── ui/
@@ -88,6 +100,10 @@ LaporKampus/
 │       │       ├── LayarDaftar.kt
 │       │       ├── DaftarLaporan.kt
 │       │       ├── LayarUtama.kt
+│       │       ├── LayarDetail.kt
+│       │       ├── LayarAsisten.kt
+│       │       ├── LayarProfil.kt
+│       │       ├── DetailViewModel.kt
 │       │       ├── KolomJudul.kt
 │       │       ├── KolomTeks.kt
 │       │       ├── FormLaporan.kt
@@ -109,11 +125,13 @@ LaporKampus/
 │       ├── commonTest/kotlin/
 │       │   ├── PlatformTest.kt
 │       │   ├── ModelTest.kt
-│       │   └── Pertemuan4Test.kt
+│       │   ├── Pertemuan4Test.kt
+│       │   └── Pertemuan5Test.kt
 │       └── desktopTest/kotlin/
 │           ├── EksperimenTugasTest.kt
 │           ├── Pertemuan3UiTest.kt
-│           └── Pertemuan4UiTest.kt
+│           ├── Pertemuan4UiTest.kt
+│           └── Pertemuan5UiTest.kt
 └── iosApp/
     ├── Configuration/Config.xcconfig
     ├── iosApp/
@@ -189,6 +207,12 @@ flowchart TD
     Screen -- "Event naik: ubahJudul / ubahLokasi / ubahDeskripsi / kirim" --> VM
     VM -- "Tambah laporan baru" --> Repo
 ```
+
+### 6. Navigasi Bertipe, Back Stack & Detail Reaktif (Pertemuan 5)
+- `nav/Rute.kt`: lima rute bertipe `@Serializable` (`RuteBeranda`, `RuteForm`, `RuteDetail(val id: Int)`, `RuteAsisten`, `RuteProfil`).
+- `nav/Tab.kt` & `nav/PindahTab.kt`: tiga tab menu bawah (`Beranda`, `Asisten`, `Profil`) serta `pindahTab(nav, rute)` menggunakan `popUpTo(nav.graph.findStartDestination().id) { saveState = true }`, `launchSingleTop = true`, dan `restoreState = true` untuk mencegah tumpukan *back stack* berulang dan menjaga state tiap tab.
+- `App.kt` (`LaporKampusApp`): mengganti navigasi `when` manual dengan `Scaffold` (`NavigationBar`) dan `NavHost` bertipe; `FormLaporanScreen` memakai `LaunchedEffect(state.pesan)` untuk memanggil `selesai()` (`nav.popBackStack()`) otomatis setelah laporan terkirim.
+- `DetailViewModel.kt` & `LayarDetail.kt`: mengubah aliran `PenyimpananLaporan.daftar` menjadi `DetailUiState` (`Memuat`, `Ada`, `TidakDitemukan`) dengan `.map` dan `.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DetailUiState.Memuat)`, sehingga pembaruan status via `PenyimpananLaporan.ubahStatus` langsung terlihat saat layar detail terbuka.
 
 ---
 
