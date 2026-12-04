@@ -6,6 +6,7 @@ import com.laporkampus.model.adaFoto
 import com.laporkampus.model.label
 import com.laporkampus.model.ringkas
 import com.laporkampus.model.warna
+import com.laporkampus.ui.ulangi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -25,5 +26,12 @@ class ModelTest {
         assertEquals("Ditangani Pak Joko", b.status.label())
         assertEquals("Ditolak: Laporan duplikat", c.status.label())
         assertEquals("merah", warna(c.status))
+    }
+
+    @Test
+    fun cekUlangiLambda() {
+        val hasil = mutableListOf<String>()
+        ulangi(3) { hasil.add("Laporan ke-$it") }
+        assertEquals(listOf("Laporan ke-1", "Laporan ke-2", "Laporan ke-3"), hasil)
     }
 }

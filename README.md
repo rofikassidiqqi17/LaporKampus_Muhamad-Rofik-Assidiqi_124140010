@@ -4,6 +4,14 @@ Aplikasi pelaporan fasilitas kampus berbasis **Kotlin Multiplatform (KMP)** dan 
 
 ---
 
+## Tampilan Layar Utama
+
+![Tampilan LayarUtama LaporKampus](docs/screenshots/layar_utama.png)
+
+`LayarUtama` menampilkan judul aplikasi, sapaan pelapor (`Halo, Rofik` dengan parameter opsional pada `SapaanPelapor`), daftar laporan yang belum berstatus `Selesai` dengan urutan terbaru (`id` terbesar) di bagian atas via `LazyColumn`, serta tombol aksi mengambang (`FloatingActionButton`).
+
+---
+
 ## Teknologi & Versi
 
 Berdasarkan konfigurasi pada [gradle/libs.versions.toml](gradle/libs.versions.toml) dan [gradle/wrapper/gradle-wrapper.properties](gradle/wrapper/gradle-wrapper.properties):
@@ -12,6 +20,7 @@ Berdasarkan konfigurasi pada [gradle/libs.versions.toml](gradle/libs.versions.to
 | --- | --- |
 | Kotlin | `2.4.21` |
 | Compose Multiplatform | `1.13.0` |
+| Compose Material Icons Extended | `1.7.3` |
 | Android Gradle Plugin (AGP) | `9.3.1` |
 | Gradle Wrapper | `9.9.3` |
 | `kotlinx-coroutines-core` | `1.10.2` |
@@ -29,6 +38,16 @@ LaporKampus/
 ├── settings.gradle.kts
 ├── gradle.properties
 ├── gradlew / gradlew.bat
+├── docs/screenshots/
+│   ├── layar_utama.png
+│   ├── layar_daftar_spaced_by.png
+│   ├── layar_daftar_space_between.png
+│   ├── layar_daftar_center.png
+│   ├── baris_lokasi_weight.png
+│   ├── foto_laporan_urutan.png
+│   ├── contoh_modifier.png
+│   ├── kartu_laporan_tiga_cara.png
+│   └── sapaan_pelapor.png
 ├── gradle/
 │   ├── libs.versions.toml
 │   └── wrapper/
@@ -42,10 +61,22 @@ LaporKampus/
 │       │   │   ├── Laporan.kt
 │       │   │   ├── StatusLaporan.kt
 │       │   │   └── LaporanExt.kt
-│       │   └── data/
-│       │       ├── LaporanSumber.kt
-│       │       ├── Sumber.kt
-│       │       └── MuatAman.kt
+│       │   ├── data/
+│       │   │   ├── LaporanSumber.kt
+│       │   │   ├── Sumber.kt
+│       │   │   └── MuatAman.kt
+│       │   └── ui/
+│       │       ├── Sapaan.kt
+│       │       ├── TombolAksi.kt
+│       │       ├── BarisLokasi.kt
+│       │       ├── LabelStatus.kt
+│       │       ├── FotoLaporan.kt
+│       │       ├── ContohModifier.kt
+│       │       ├── KartuLaporan.kt
+│       │       ├── LayarDaftar.kt
+│       │       ├── DaftarLaporan.kt
+│       │       ├── LayarUtama.kt
+│       │       └── Ulangi.kt
 │       ├── androidMain/
 │       │   ├── AndroidManifest.xml
 │       │   └── kotlin/
@@ -61,7 +92,8 @@ LaporKampus/
 │       │   ├── PlatformTest.kt
 │       │   └── ModelTest.kt
 │       └── desktopTest/kotlin/
-│           └── EksperimenTugasTest.kt
+│           ├── EksperimenTugasTest.kt
+│           └── Pertemuan3UiTest.kt
 └── iosApp/
     ├── Configuration/Config.xcconfig
     ├── iosApp/
@@ -75,13 +107,12 @@ LaporKampus/
 
 ## Ringkasan Modul & Fitur
 
-### 1. Shared UI & `expect` / `actual` Platform
+### 1. Shared Platform (`expect` / `actual`)
 - `Platform.kt` mendeklarasikan `expect fun namaPlatform(): String` dan `fun sapaan(): String`.
 - Implementasi per platform:
   - **Android** (`Platform.android.kt`): `"Android ${Build.VERSION.SDK_INT}"`
   - **Desktop** (`Platform.desktop.kt`): `"Desktop JVM"`
   - **iOS** (`Platform.ios.kt`): `UIDevice.currentDevice.systemName()`
-- `App.kt` menyediakan `@Composable fun App()` berbasis Material 3 dengan tombol **Cek platform** dan `AnimatedVisibility` untuk menampilkan hasil `sapaan()`.
 
 ### 2. Model Domain (`com.laporkampus.model`)
 - `Laporan`: `data class` berisi `id: Int`, `judul: String`, `lokasi: String`, `fotoUrl: String?`, dan `status: StatusLaporan = StatusLaporan.Baru`.
@@ -95,6 +126,16 @@ LaporKampus/
   - `pantauStatus(id)` mengembalikan *cold* `Flow<StatusLaporan>` secara bertahap (`Baru` → `Diproses` → `Selesai`).
 - `Sumber.kt`: interface generik `Sumber<T>` beserta implementasi `SumberLaporanPalsu` yang memancarkan pembaruan `Laporan` memakai `copy(status = ...)`.
 - `MuatAman.kt`: `muatAman(id)` membungkus pemanggilan `sumber.ambil(id)` dengan penanganan error yang tetap melempar ulang `CancellationException` agar pembatalan coroutine tidak tertelan.
+
+### 4. Antarmuka Compose Multiplatform (`com.laporkampus.ui`)
+- `Sapaan.kt`: `SapaanPelapor(nama: String = "Rofik")` dengan parameter opsional yang default-nya menampilkan `"Halo, Rofik"`.
+- `TombolAksi.kt`: `TombolAksi` (`Button`, `OutlinedButton`, `TextButton`) dan `ContohKomponen` dengan `Icon(Icons.Default.Warning, contentDescription = "Prioritas tinggi")`.
+- `BarisLokasi.kt`: `BarisLokasi` berbasis `Row` dengan `Modifier.weight(...)` untuk lokasi dan waktu.
+- `LabelStatus.kt` & `FotoLaporan.kt`: badge status berlatar kapsul (`RoundedCornerShape(50)`) untuk semua cabang `StatusLaporan` serta `Box` berlapis pada `FotoLaporan`.
+- `ContohModifier.kt`: demonstrasi urutan modifier `padding(16.dp).background(...).padding(8.dp).clickable { ... }`.
+- `KartuLaporan.kt`: komponen kartu laporan reusable dengan parameter opsional `ringkas: Boolean = false` dan `onKlik: () -> Unit = {}`.
+- `LayarDaftar.kt`, `DaftarLaporan.kt`, & `LayarUtama.kt`: layar daftar sederhana (`Column`), daftar efisien (`LazyColumn` dengan `key = { it.id }`), dan layar utama dengan `Scaffold`, `FloatingActionButton`, filter laporan yang belum `Selesai`, serta pengurutan terbaru di atas.
+- `Ulangi.kt`: fungsi tingkat tinggi `ulangi(kali: Int, aksi: (Int) -> Unit)`.
 
 ---
 
@@ -117,9 +158,9 @@ Jalankan perintah dari direktori root `LaporKampus/` (di Windows gunakan `.\grad
 ```
 APK debug akan dihasilkan di `composeApp/build/outputs/apk/debug/composeApp-debug.apk`.
 
-### Menjalankan Unit Test & Eksperimen
+### Menjalankan Unit Test, UI Test & Eksperimen
 ```powershell
-# Unit test & eksperimen Coroutines/Flow pada Desktop
+# Unit test, eksperimen Coroutines/Flow, serta verifikasi UI & rendering screenshot Desktop
 .\gradlew.bat :composeApp:desktopTest
 
 # Unit test Android (Debug)
