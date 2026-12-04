@@ -25,6 +25,8 @@ Berdasarkan konfigurasi pada [gradle/libs.versions.toml](gradle/libs.versions.to
 | Gradle Wrapper | `9.9.3` |
 | `kotlinx-coroutines-core` | `1.10.2` |
 | `androidx.activity:activity-compose` | `1.10.1` |
+| `androidx.lifecycle:lifecycle-viewmodel-compose` | `2.11.0` |
+| `kotlinx-coroutines-swing` | `1.10.2` |
 | Android SDK | `minSdk = 24`, `compileSdk = 37`, `targetSdk = 37` |
 | JVM Target | `11` |
 
@@ -47,7 +49,14 @@ LaporKampus/
 │   ├── foto_laporan_urutan.png
 │   ├── contoh_modifier.png
 │   ├── kartu_laporan_tiga_cara.png
-│   └── sapaan_pelapor.png
+│   ├── sapaan_pelapor.png
+│   ├── kolom_teks_salinan_bug.png
+│   ├── form_laporan_fixed.png
+│   ├── form_laporan_screen_error.png
+│   ├── form_laporan_screen.png
+│   ├── app_p4_daftar.png
+│   ├── app_p4_form.png
+│   └── handson1_counter.png
 ├── gradle/
 │   ├── libs.versions.toml
 │   └── wrapper/
@@ -64,7 +73,10 @@ LaporKampus/
 │       │   ├── data/
 │       │   │   ├── LaporanSumber.kt
 │       │   │   ├── Sumber.kt
-│       │   │   └── MuatAman.kt
+│       │   │   ├── MuatAman.kt
+│       │   │   └── PenyimpananLaporan.kt
+│       │   ├── p4/latihan/
+│       │   │   └── Handson1Counter.kt
 │       │   └── ui/
 │       │       ├── Sapaan.kt
 │       │       ├── TombolAksi.kt
@@ -76,6 +88,12 @@ LaporKampus/
 │       │       ├── LayarDaftar.kt
 │       │       ├── DaftarLaporan.kt
 │       │       ├── LayarUtama.kt
+│       │       ├── KolomJudul.kt
+│       │       ├── KolomTeks.kt
+│       │       ├── FormLaporan.kt
+│       │       ├── FormLaporanUiState.kt
+│       │       ├── FormLaporanViewModel.kt
+│       │       ├── FormLaporanScreen.kt
 │       │       └── Ulangi.kt
 │       ├── androidMain/
 │       │   ├── AndroidManifest.xml
@@ -90,10 +108,12 @@ LaporKampus/
 │       │   └── Platform.ios.kt
 │       ├── commonTest/kotlin/
 │       │   ├── PlatformTest.kt
-│       │   └── ModelTest.kt
+│       │   ├── ModelTest.kt
+│       │   └── Pertemuan4Test.kt
 │       └── desktopTest/kotlin/
 │           ├── EksperimenTugasTest.kt
-│           └── Pertemuan3UiTest.kt
+│           ├── Pertemuan3UiTest.kt
+│           └── Pertemuan4UiTest.kt
 └── iosApp/
     ├── Configuration/Config.xcconfig
     ├── iosApp/
@@ -136,6 +156,39 @@ LaporKampus/
 - `KartuLaporan.kt`: komponen kartu laporan reusable dengan parameter opsional `ringkas: Boolean = false` dan `onKlik: () -> Unit = {}`.
 - `LayarDaftar.kt`, `DaftarLaporan.kt`, & `LayarUtama.kt`: layar daftar sederhana (`Column`), daftar efisien (`LazyColumn` dengan `key = { it.id }`), dan layar utama dengan `Scaffold`, `FloatingActionButton`, filter laporan yang belum `Selesai`, serta pengurutan terbaru di atas.
 - `Ulangi.kt`: fungsi tingkat tinggi `ulangi(kali: Int, aksi: (Int) -> Unit)`.
+
+### 5. State, State Hoisting & MVVM (Pertemuan 4)
+- `KolomJudul.kt` & `KolomTeks.kt`: perbandingan input *stateful* vs input *stateless* (`KolomTeks` menerima `value`, `onValueChange`, `pesanGalat`, dan `label`).
+- `FormLaporan.kt`: form dengan *state hoisting* memakai `rememberSaveable` untuk `judul` (maksimal 40 karakter), `lokasi`, dan `deskripsi`, validasi `Minimal 3 huruf`, pratinjau langsung, serta tombol **Kosongkan**.
+- `FormLaporanUiState.kt`: satu *data class* terpusat berisi `judul`, `lokasi`, `deskripsi`, `prioritas`, `sedangMengirim`, `pesan`, serta properti turunan `galatJudul` dan `bisaKirim`.
+- `FormLaporanViewModel.kt` & `FormLaporanScreen.kt`: pengelolaan event (`ubahJudul`, `ubahLokasi`, `ubahDeskripsi`, `kirim`) lewat `MutableStateFlow` dan `viewModelScope`, serta penyimpanan laporan baru ke `PenyimpananLaporan`.
+- `PenyimpananLaporan.kt` & `App.kt`: penghubung *in-memory* berbasis `StateFlow` antara `FormLaporanScreen` dan `DaftarLaporan` dengan navigasi `rememberSaveable` pada `App()`.
+- `Handson1Counter.kt`: latihan counter sederhana (`+`, `-` nonaktif saat `0`, dan `Reset`).
+
+#### Diagram Aliran Data: State Turun, Event Naik
+```mermaid
+flowchart TD
+    Repo["PenyimpananLaporan (StateFlow daftar)"]
+    VM["FormLaporanViewModel (uiState: FormLaporanUiState)"]
+    Screen["FormLaporanScreen (collectAsState)"]
+    FieldJudul["KolomTeks (Judul)"]
+    FieldLokasi["KolomTeks (Lokasi)"]
+    FieldDesc["KolomTeks (Deskripsi)"]
+    Tombol["Button (Kirim)"]
+
+    VM -- "State turun: uiState (judul, galatJudul, lokasi, deskripsi, bisaKirim, sedangMengirim, pesan)" --> Screen
+    Screen -- "State turun: value, pesanGalat" --> FieldJudul
+    Screen -- "State turun: value" --> FieldLokasi
+    Screen -- "State turun: value" --> FieldDesc
+    Screen -- "State turun: enabled = bisaKirim" --> Tombol
+
+    FieldJudul -- "Event naik: onValueChange" --> Screen
+    FieldLokasi -- "Event naik: onValueChange" --> Screen
+    FieldDesc -- "Event naik: onValueChange" --> Screen
+    Tombol -- "Event naik: onClick" --> Screen
+    Screen -- "Event naik: ubahJudul / ubahLokasi / ubahDeskripsi / kirim" --> VM
+    VM -- "Tambah laporan baru" --> Repo
+```
 
 ---
 
