@@ -21,7 +21,7 @@ fun FormLaporanScreen(
 ) {
     val state by vm.uiState.collectAsState()
     LaunchedEffect(state.pesan) {
-        if (state.pesan != null) selesai()
+        if (state.pesan == "Laporan terkirim") selesai()
     }
     Column(
         modifier = Modifier.padding(16.dp),

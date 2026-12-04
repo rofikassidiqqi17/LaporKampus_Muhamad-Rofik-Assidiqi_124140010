@@ -7,13 +7,17 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 interface Sumber<T> {
+    suspend fun semua(): List<T>
     suspend fun ambil(id: Int): T
     fun pantau(id: Int): Flow<T>
+    suspend fun kirim(baru: T): T
 }
 
 fun contohLaporan(id: Int) = Laporan(id, "Proyektor mati", "GKU 1 R201", null)
 
 class SumberLaporanPalsu : Sumber<Laporan> {
+    override suspend fun semua(): List<Laporan> = PenyimpananLaporan.daftar.value
+
     override suspend fun ambil(id: Int): Laporan {
         delay(1000)
         return contohLaporan(id)
@@ -26,5 +30,11 @@ class SumberLaporanPalsu : Sumber<Laporan> {
         emit(awal.copy(status = StatusLaporan.Diproses("Pak Joko")))
         delay(2000)
         emit(awal.copy(status = StatusLaporan.Selesai("Lampu proyektor diganti")))
+    }
+
+    override suspend fun kirim(baru: Laporan): Laporan {
+        delay(800)
+        PenyimpananLaporan.tambah(baru.judul, baru.lokasi)
+        return PenyimpananLaporan.daftar.value.last()
     }
 }

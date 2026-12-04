@@ -8,6 +8,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -19,7 +20,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.laporkampus.data.PenyimpananLaporan
+import com.laporkampus.data.Sumber
+import com.laporkampus.data.SumberLaporanPalsu
 import com.laporkampus.model.Laporan
 import com.laporkampus.model.StatusLaporan
 import com.laporkampus.nav.RuteAsisten
@@ -29,10 +31,12 @@ import com.laporkampus.nav.RuteForm
 import com.laporkampus.nav.RuteProfil
 import com.laporkampus.nav.TAB
 import com.laporkampus.nav.pindahTab
+import com.laporkampus.ui.DaftarScreen
+import com.laporkampus.ui.DaftarViewModel
 import com.laporkampus.ui.DetailViewModel
 import com.laporkampus.ui.FormLaporanScreen
+import com.laporkampus.ui.FormLaporanViewModel
 import com.laporkampus.ui.LayarAsisten
-import com.laporkampus.ui.LayarDaftar
 import com.laporkampus.ui.LayarDetail
 import com.laporkampus.ui.LayarProfil
 
@@ -46,10 +50,10 @@ val contoh = listOf(
 @Composable
 fun LaporKampusApp(
     nav: NavHostController = rememberNavController(),
+    sumber: Sumber<Laporan> = SumberLaporanPalsu(),
     gunakanPindahTab: Boolean = true,
     pulihkanStateTab: Boolean = true,
 ) {
-    val daftar by PenyimpananLaporan.daftar.collectAsState()
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -73,9 +77,17 @@ fun LaporKampusApp(
             startDestination = RuteBeranda,
             modifier = Modifier.padding(padding),
         ) {
-            composable<RuteBeranda> {
-                LayarDaftar(
-                    semua = daftar,
+            composable<RuteBeranda> { entry ->
+                val vm = viewModel { DaftarViewModel(sumber) }
+                val perluMuat by entry.savedStateHandle.getStateFlow("perlu_muat", false).collectAsState()
+                LaunchedEffect(perluMuat) {
+                    if (perluMuat) {
+                        vm.muat()
+                        entry.savedStateHandle["perlu_muat"] = false
+                    }
+                }
+                DaftarScreen(
+                    vm = vm,
                     bukaDetail = { id -> nav.navigate(RuteDetail(id)) },
                     bukaForm = { nav.navigate(RuteForm) },
                 )
@@ -87,11 +99,21 @@ fun LaporKampusApp(
                 LayarDetail(
                     state = state,
                     kembali = { nav.popBackStack() },
-                    onUbahStatus = vm::ubahStatus,
+                    onUbahStatus = { statusBaru ->
+                        vm.ubahStatus(statusBaru)
+                        nav.previousBackStackEntry?.savedStateHandle?.set("perlu_muat", true)
+                    },
                 )
             }
             composable<RuteForm> {
-                FormLaporanScreen(selesai = { nav.popBackStack() })
+                val vm = viewModel { FormLaporanViewModel(sumber) }
+                FormLaporanScreen(
+                    selesai = {
+                        nav.previousBackStackEntry?.savedStateHandle?.set("perlu_muat", true)
+                        nav.popBackStack()
+                    },
+                    vm = vm,
+                )
             }
             composable<RuteAsisten> {
                 LayarAsisten()

@@ -29,6 +29,7 @@ Berdasarkan konfigurasi pada [gradle/libs.versions.toml](gradle/libs.versions.to
 | `kotlinx-coroutines-swing` | `1.10.2` |
 | `org.jetbrains.androidx.navigation:navigation-compose` | `2.10.0` |
 | `org.jetbrains.kotlin.plugin.serialization` | `2.4.21` |
+| `io.ktor:ktor-client-*` (`core`, `content-negotiation`, `okhttp`, `darwin`, `cio`, `mock`) | `3.6.2` |
 | Android SDK | `minSdk = 24`, `compileSdk = 37`, `targetSdk = 37` |
 | JVM Target | `11` |
 
@@ -213,6 +214,13 @@ flowchart TD
 - `nav/Tab.kt` & `nav/PindahTab.kt`: tiga tab menu bawah (`Beranda`, `Asisten`, `Profil`) serta `pindahTab(nav, rute)` menggunakan `popUpTo(nav.graph.findStartDestination().id) { saveState = true }`, `launchSingleTop = true`, dan `restoreState = true` untuk mencegah tumpukan *back stack* berulang dan menjaga state tiap tab.
 - `App.kt` (`LaporKampusApp`): mengganti navigasi `when` manual dengan `Scaffold` (`NavigationBar`) dan `NavHost` bertipe; `FormLaporanScreen` memakai `LaunchedEffect(state.pesan)` untuk memanggil `selesai()` (`nav.popBackStack()`) otomatis setelah laporan terkirim.
 - `DetailViewModel.kt` & `LayarDetail.kt`: mengubah aliran `PenyimpananLaporan.daftar` menjadi `DetailUiState` (`Memuat`, `Ada`, `TidakDitemukan`) dengan `.map` dan `.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DetailUiState.Memuat)`, sehingga pembaruan status via `PenyimpananLaporan.ubahStatus` langsung terlihat saat layar detail terbuka.
+
+### 7. HTTP, REST, DTO, Ktor Client & Tiga/Empat Keadaan Layar (Pertemuan 6)
+- `data/ArtiStatus.kt`: `artiStatus(kode)` memetakan kelompok status HTTP (`2xx`, `3xx`, `4xx`, `5xx`, lainnya).
+- `data/LaporanDto.kt`: `@Serializable data class LaporanDto` (dengan field opsional `petugas`, `catatan`), `LaporanBaruDto`, serta `LaporanDto.keLaporan()` dengan fallback `StatusLaporan.Baru` untuk status yang tidak dikenal.
+- `data/Jaringan.kt`, `data/LaporanApi.kt`, & `data/Pesan.kt`: `buatClient()` dengan `ContentNegotiation` (`ignoreUnknownKeys = true`), `HttpTimeout` (`10_000 ms`), `expectSuccess = true`; `LaporanApi` untuk `GET /laporan`, `GET /laporan/{id}`, dan `POST /laporan`; serta `pesanUntuk(e)` untuk memetakan timeout, `404`, `4xx`, `5xx`, dan kegagalan koneksi menjadi pesan ramah pengguna.
+- `data/Sumber.kt` & `data/SumberLaporanJaringan.kt`: memperluas `Sumber<T>` dengan `semua()` dan `kirim(baru)`, mengimplementasikan `SumberLaporanJaringan(api)`, serta menambahkan izin `android.permission.INTERNET` di `AndroidManifest.xml`.
+- `ui/DaftarUiState.kt`, `ui/DaftarViewModel.kt`, `ui/DaftarScreen.kt`, `ui/FormLaporanViewModel.kt`, & `ui/FormLaporanScreen.kt`: menampilkan 4 keadaan layar daftar (`Memuat`, `Kosong`, `Berhasil`, `Gagal` + tombol `Coba lagi`) dan mengirim form melalui `sumber.kirim(...)` agar hanya kembali (`selesai()`) saat pesan `"Laporan terkirim"`.
 
 ---
 
